@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>FMS 무소음 자료 수집기</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; padding: 20px; background-color: #f4f7f9; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        h2 { color: #0747a6; border-bottom: 3px solid #0747a6; padding-bottom: 10px; }
+        .guide { background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; line-height: 1.6; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        .range-box { display: flex; gap: 15px; }
+        .range-box div { flex: 1; }
+        button { width: 100%; padding: 15px; background-color: #0747a6; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #003380; }
+        #status { margin-top: 25px; padding: 15px; border-radius: 6px; background: #1e1e1e; color: #4af626; min-height: 150px; white-space: pre-line; font-family: 'Consolas', monospace; font-size: 13px; max-height: 300px; overflow-y: auto; }
+        /* 숨겨진 다운로드 통로 */
+        #download-frame { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📂 FMS 무소음 다운로더</h2>
+    
+    <div class="guide">
+        <strong>✅ 개선된 점:</strong> 새 창이 뜨지 않고 백그라운드에서 다운로드됩니다.<br>
+        1. 전체 주소 링크를 붙여넣으세요.<br>
+        2. 시작/끝 번호를 넣고 실행하면 하단 상태창에 진행 상황이 표시됩니다.
+    </div>
+    
+    <div class="input-group">
+        <label>전체 주소 링크 (URL):</label>
+        <input type="text" id="fullUrl" placeholder="https://doc.fms.or.kr/.../0001.tif" value="">
+    </div>
+    
+    <div class="range-box">
+        <div class="input-group">
+            <label>시작 번호:</label>
+            <input type="number" id="startNum" value="1">
+        </div>
+        <div class="input-group">
+            <label>끝 번호:</label>
+            <input type="number" id="endNum" value="10">
+        </div>
+    </div>
+
+    <button onclick="run()">조용히 다운로드 시작</button>
+
+    <div id="status">대기 중...</div>
+</div>
+
+<iframe id="download-frame" name="download-frame"></iframe>
+
+<script>
+    async function run() {
+        const fullUrl = document.getElementById('fullUrl').value.trim();
+        const start = parseInt(document.getElementById('startNum').value);
+        const end = parseInt(document.getElementById('endNum').value);
+        const status = document.getElementById('status');
+        const frame = document.getElementById('download-frame');
+
+        if (!fullUrl) {
+            alert("주소를 입력해주세요!");
+            return;
+        }
+
+        const urlParts = fullUrl.split('/');
+        const lastPart = urlParts.pop() || urlParts.pop();
+        const baseUrl = fullUrl.substring(0, fullUrl.lastIndexOf('/') + 1);
+        const dotIndex = lastPart.lastIndexOf('.');
+        const extension = dotIndex !== -1 ? lastPart.substring(dotIndex) : '.tif';
+
+        status.innerHTML = "🚀 백그라운드 다운로드를 시작합니다. 창이 뜨지 않으니 안심하세요.\n";
+
+        for (let i = start; i <= end; i++) {
+            const formattedNum = String(i).padStart(4, '0');
+            const downloadUrl = baseUrl + formattedNum + extension;
+            const fileName = formattedNum + extension;
+
+            status.innerHTML += `⏳ 진행 중: ${fileName}\n`;
+            status.scrollTop = status.scrollHeight;
+
+            // 새 창 대신 숨겨진 iframe으로 주소 호출
+            frame.src = downloadUrl;
+
+            // 브라우저가 처리할 시간을 줍니다 (FMS 서버 속도 고려 1초 권장)
+            await new Promise(r => setTimeout(r, 1000));
+        }
+
+        status.innerHTML += "\n✅ 모든 파일 요청이 완료되었습니다! 다운로드 폴더를 확인하세요.";
+    }
+</script>
+
+</body>
+</html>
